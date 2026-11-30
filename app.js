@@ -102,7 +102,9 @@
   // Parse URL query parameters for room sharing
   const getRoomFromUrl = () => {
     const params = new URLSearchParams(window.location.search);
-    return params.get('room') || params.get('r');
+    const room = params.get('room') || params.get('r');
+    console.log('getRoomFromUrl - href:', window.location.href, 'search:', window.location.search, 'room:', room);
+    return room;
   };
 
   const setRoomInUrl = (room) => {
@@ -559,13 +561,7 @@
       // Play ringtone
       RingtoneManager.play();
 
-      // Handle call events
-      call.on('stream', (remoteStream) => {
-        RingtoneManager.stop();
-        UIController.hideIncomingModal();
-        this.answerCall(call, remoteStream);
-      });
-
+      // Handle call close/error while waiting for accept
       call.on('close', () => {
         RingtoneManager.stop();
         UIController.hideIncomingModal();
@@ -981,9 +977,33 @@
       this.setStatus('connecting');
       this.showCallStatus('Connecting…');
 
-      PeerManager.answerCall(call, null).catch((error) => {
-        this.showToast(`Failed to accept call: ${error.message}`, 'error');
-        this.hideCallView();
+      RingtoneManager.stop();
+      UIController.hideIncomingModal();
+
+      // Answer the call with local stream
+      call.answer(state.localStream);
+
+      // Set up stream handler
+      call.on('stream', (remoteStream) => {
+        console.log('Call accepted, got remote stream');
+        state.currentCall = call;
+        state.remoteStream = remoteStream;
+        elements.remoteVideo.srcObject = remoteStream;
+        UIController.hideCallStatus();
+        state.callState = 'connected';
+        UIController.setStatus('connected');
+        UIController.startCallTimer();
+      });
+
+      call.on('close', () => {
+        console.log('Call closed after accept');
+        PeerManager.handleCallEnded();
+      });
+
+      call.on('error', (error) => {
+        console.error('Call error after accept:', error);
+        UIController.showToast(`Call error: ${error.message}`, 'error');
+        PeerManager.handleCallEnded();
       });
     },
 
@@ -1246,6 +1266,7 @@
 
   // Initialize PeerJS with host/guest pattern for rooms
   async function initializePeerWithRoom(urlRoom, savedPeerId) {
+    console.log('initializePeerWithRoom called with urlRoom:', urlRoom);
     if (urlRoom) {
       // Try to register as host with room name
       try {
@@ -1258,7 +1279,7 @@
         UIController.showToast(`Hosting room: ${urlRoom}`, 'success');
       } catch (error) {
         // ID taken - we're a guest
-        console.log('Room host exists, joining as guest');
+        console.log('Room host exists, joining as guest:', error.message);
         const guestId = PeerManager.init(); // Random ID
         // Pre-fill partner ID with room name so guest can call host
         elements.partnerIdInput.value = urlRoom;
@@ -1268,6 +1289,7 @@
         UIController.hideWaitingRoom(); // Show lobby with partner pre-filled
       }
     } else {
+      console.log('No room parameter in URL, showing lobby');
       // No room parameter - normal lobby
       PeerManager.init(savedPeerId);
       UIController.hideWaitingRoom();
