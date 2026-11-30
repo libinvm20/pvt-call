@@ -1,0 +1,39 @@
+{
+  "name": "Us Call",
+  "short_name": "Us Call",
+  "description": "Simple, private 1-on-1 video calling PWA. No accounts, no servers - just peer-to-peer.",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0d0d0d",
+  "theme_color": "#0d0d0d",
+  "scope": "./",
+  "lang": "en",
+  "categories": ["communication", "video", "social"],
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect fill='%230d0d0d' width='512' height='512' rx='96'/%3E%3Cpath fill='%2300d4aa' d='M384 384c0 35.3-28.7 64-64 64H192c-35.3 0-64-28.7-64-64V192c0-35.3 28.7-64 64-64h128c35.3 0 64 28.7 64 64v128c0 35.3-28.7 64-64 64zm-64-128c0-8.8-7.2-16-16-16H208c-8.8 0-16 7.2-16 16v128c0 8.8 7.2 16 16 16h96c8.8 0 16-7.2 16-16V256z'/%3E%3Ccircle cx='384' cy='128' r='32' fill='%23fff'/%3E%3Cpath fill='%230d0d0d' d='M384 112c-8.8 0-16 7.2-16 16s7.2 16 16 16 16-7.2 16-16-7.2-16-16-16zm0 64c-8.8 0-16 7.2-16 16s7.2 16 16 16 16-7.2 16-16-7.2-16-16-16z'/%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect fill='%230d0d0d' width='512' height='512' rx='96'/%3E%3Cpath fill='%2300d4aa' d='M384 384c0 35.3-28.7 64-64 64H192c-35.3 0-64-28.7-64-64V192c0-35.3 28.7-64 64-64h128c35.3 0 64 28.7 64 64v128c0 35.3-28.7 64-64 64zm-64-128c0-8.8-7.2-16-16-16H208c-8.8 0-16 7.2-16 16v128c0 8.8 7.2 16 16 16h96c8.8 0 16-7.2 16-16V256z'/%3E%3Ccircle cx='384' cy='128' r='32' fill='%23fff'/%3E%3Cpath fill='%230d0d0d' d='M384 112c-8.8 0-16 7.2-16 16s7.2 16 16 16 16-7.2 16-16-7.2-16-16-16zm0 64c-8.8 0-16 7.2-16 16s7.2 16 16 16 16-7.2 16-16-7.2-16-16-16z'/%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Start Call",
+      "short_name": "Call",
+      "description": "Open the call screen",
+      "url": "./",
+      "icons": [{ "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%2300d4aa'%3E%3Cpath d='M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z'/%3E%3Ccircle cx='12' cy='13' r='4'/%3E%3C/svg%3E", "sizes": "96x96" }]
+    }
+  ],
+  "screenshots": [],
+  "prefer_related_applications": false,
+  "related_applications": []
+}

@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+  <meta name="description" content="Us Call - Simple 1-on-1 video calling PWA">
+  <meta name="theme-color" content="#0d0d0d">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Us Call">
+  <title>Us Call</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📞</text></svg>">
+  <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📞</text></svg>">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app">
+    <!-- Status Bar -->
+    <header class="status-bar" role="status" aria-live="polite">
+      <div class="status-indicator" id="status-indicator">
+        <span class="status-dot" id="status-dot"></span>
+        <span class="status-text" id="status-text">Ready</span>
+      </div>
+    </header>
+
+    <!-- Lobby / Connection Panel -->
+    <main id="lobby" class="lobby" role="main">
+      <div class="lobby-content">
+        <h1 class="app-title">Us Call</h1>
+        <p class="app-tagline">Simple 1-on-1 video calls</p>
+
+        <section class="my-id-section" aria-labelledby="my-id-label">
+          <h2 id="my-id-label" class="section-title">Your ID</h2>
+          <div class="id-display">
+            <span class="id-value" id="my-id" aria-label="Your shareable call ID">—</span>
+            <button class="btn btn-copy" id="copy-id-btn" aria-label="Copy your ID to clipboard" type="button">
+              <svg class="icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              <span class="btn-text">Copy</span>
+            </button>
+          </div>
+          <p class="id-hint">Share this ID with someone to start a call</p>
+        </section>
+
+        <section class="call-section" aria-labelledby="call-label">
+          <h2 id="call-label" class="section-title">Start a Call</h2>
+          <div class="input-group">
+            <label for="partner-id" class="visually-hidden">Partner's ID</label>
+            <input
+              type="text"
+              id="partner-id"
+              class="input-field"
+              placeholder="Enter partner's ID"
+              autocomplete="off"
+              spellcheck="false"
+              aria-describedby="partner-id-hint"
+              inputmode="text"
+            >
+            <span id="partner-id-hint" class="visually-hidden">Enter the ID of the person you want to call</span>
+          </div>
+          <button class="btn btn-primary btn-call" id="call-btn" type="button" aria-label="Start a video call" disabled>
+            <svg class="icon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+            <span class="btn-text">Call</span>
+          </button>
+          <p class="call-hint" id="call-hint">Enter a partner ID to enable calling</p>
+        </section>
+
+        <section class="custom-id-section" aria-labelledby="custom-id-label">
+          <h2 id="custom-id-label" class="section-title">Custom ID (Optional)</h2>
+          <div class="input-group">
+            <label for="custom-id" class="visually-hidden">Custom Room ID</label>
+            <input
+              type="text"
+              id="custom-id"
+              class="input-field"
+              placeholder="Or enter a custom room name"
+              autocomplete="off"
+              spellcheck="false"
+              aria-describedby="custom-id-hint"
+              inputmode="text"
+            >
+            <span id="custom-id-hint" class="visually-hidden">Optional: Use a custom room name instead of auto-generated ID</span>
+          </div>
+          <button class="btn btn-secondary" id="set-custom-id-btn" type="button" aria-label="Set custom room ID">
+            <span class="btn-text">Use This ID</span>
+          </button>
+          <p class="custom-id-hint">Leave empty to use your auto-generated ID</p>
+        </section>
+      </div>
+    </main>
+
+    <!-- Active Call View -->
+    <section id="call-view" class="call-view hidden" role="region" aria-label="Active video call">
+      <!-- Remote Video (Full Screen) -->
+      <video
+        id="remote-video"
+        class="video-fullscreen"
+        autoplay
+        playsinline
+        aria-label="Remote participant video"
+      ></video>
+
+      <!-- Local Video Preview (Draggable, Corner-pinned) -->
+      <div class="local-video-wrapper" id="local-video-wrapper" role="region" aria-label="Your video preview">
+        <video
+          id="local-video"
+          class="video-preview"
+          autoplay
+          playsinline
+          muted
+          aria-label="Your video preview (mirrored)"
+        ></video>
+        <button class="btn btn-icon btn-minimize" id="minimize-local-btn" type="button" aria-label="Minimize preview" hidden>
+          <svg class="icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </button>
+      </div>
+
+      <!-- Floating Control Bar -->
+      <footer class="control-bar" id="control-bar" role="toolbar" aria-label="Call controls">
+        <div class="control-group">
+          <button class="btn btn-control" id="mute-btn" type="button" aria-label="Mute microphone" aria-pressed="false">
+            <svg class="icon icon-mic" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+            <svg class="icon icon-mic-off" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><line x1="1" y1="1" x2="23" y2="23"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6"/><path d="M17 16.95a7 7 0 0 1-5 1.95"/></svg>
+          </button>
+
+          <button class="btn btn-control" id="camera-btn" type="button" aria-label="Turn off camera" aria-pressed="false">
+            <svg class="icon icon-cam" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+            <svg class="icon icon-cam-off" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><line x1="1" y1="1" x2="23" y2="23"/><path d="M21 21H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2v1"/><circle cx="12" cy="13" r="4"/></svg>
+          </button>
+
+          <button class="btn btn-control" id="flip-camera-btn" type="button" aria-label="Switch camera">
+            <svg class="icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M21 12a9 9 0 0 1-9 9c-2.52 0-4.93-.82-6.74-2.16L3 8.34A9 9 0 0 0 12 3c2.52 0 4.93.82 6.74 2.16L21 15.66"/><path d="M21 3v5h-5"/><path d="M3 21v-5h5"/></svg>
+          </button>
+
+          <button class="btn btn-control btn-end" id="end-call-btn" type="button" aria-label="End call">
+            <svg class="icon" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M10.68 13.31a16 16 0 0 1 2.64 2.64"/><path d="M5.34 5.34a16 16 0 0 1 2.83 2.83"/><path d="M23 21 1 3"/><circle cx="12" cy="12" r="4"/></svg>
+          </button>
+        </div>
+      </footer>
+
+      <!-- Call Status Overlay (during connecting) -->
+      <div class="call-status-overlay" id="call-status-overlay" role="status" aria-live="polite">
+        <div class="status-content">
+          <div class="spinner" aria-hidden="true"></div>
+          <p id="connecting-text">Connecting…</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Incoming Call Modal -->
+    <dialog id="incoming-modal" class="incoming-modal" role="dialog" aria-modal="true" aria-labelledby="incoming-title">
+      <div class="modal-content">
+        <div class="caller-info">
+          <div class="caller-avatar" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="64" height="64"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-6 8-6s8 2 8 6"/></svg>
+          </div>
+          <h2 id="incoming-title">Incoming Call</h2>
+          <p class="caller-id" id="caller-id">from <span id="caller-id-value">—</span></p>
+        </div>
+        <div class="ring-animation" aria-hidden="true">
+          <div class="ring"></div>
+          <div class="ring"></div>
+          <div class="ring"></div>
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-large btn-decline" id="decline-btn" type="button">
+            <svg class="icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M10.68 13.31a16 16 0 0 1 2.64 2.64"/><path d="M5.34 5.34a16 16 0 0 1 2.83 2.83"/><path d="M23 21 1 3"/><circle cx="12" cy="12" r="4"/></svg>
+            <span>Decline</span>
+          </button>
+          <button class="btn btn-large btn-accept" id="accept-btn" type="button">
+            <svg class="icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.94 12.94 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27"/></svg>
+            <span>Accept</span>
+          </button>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- Toast Notifications -->
+    <div id="toast-container" class="toast-container" role="region" aria-live="polite" aria-label="Notifications"></div>
+
+    <!-- Ringtone Audio Context (created on demand) -->
+  </div>
+
+  <!-- PeerJS CDN -->
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <!-- App Script -->
+  <script src="app.js"></script>
+</body>
+</html>
