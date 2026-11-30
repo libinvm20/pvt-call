@@ -205,6 +205,7 @@
     // Status
     statusDot: $('#status-dot'),
     statusText: $('#status-text'),
+    statusDetail: $('#status-detail'),
     statusIndicator: $('#status-indicator'),
 
     // Toast
@@ -598,12 +599,40 @@
       console.log('Making call to:', partnerId);
       state.callState = 'calling';
       UIController.setStatus('calling');
+      UIController.setConnectionDetail('Signaling…');
       UIController.showCallView();
       UIController.showCallStatus('Calling…');
 
       try {
         const call = state.peer.call(partnerId, state.localStream);
         state.currentCall = call;
+
+        // Track ICE connection state
+        const pc = call.peerConnection;
+        if (pc) {
+          pc.oniceconnectionstatechange = () => {
+            const state = pc.iceConnectionState;
+            console.log('ICE connection state:', state);
+            switch (state) {
+              case 'checking':
+                UIController.setConnectionDetail('ICE: Checking…');
+                break;
+              case 'connected':
+              case 'completed':
+                UIController.setConnectionDetail('ICE: Connected ✓');
+                break;
+              case 'failed':
+                UIController.setConnectionDetail('ICE: Failed');
+                break;
+              case 'disconnected':
+                UIController.setConnectionDetail('ICE: Disconnected');
+                break;
+              case 'closed':
+                UIController.setConnectionDetail('ICE: Closed');
+                break;
+            }
+          };
+        }
 
         const handleRemoteStream = (remoteStream) => {
           console.log('Call connected, got remote stream');
@@ -700,6 +729,7 @@
 
       state.callState = 'ended';
       UIController.setStatus('ended');
+      UIController.setConnectionDetail(null);
       UIController.stopCallTimer();
       UIController.hideCallView();
       UIController.showToast('Call ended', 'info');
@@ -955,12 +985,14 @@
       elements.roomName.textContent = roomName;
       elements.waitingText.textContent = 'Waiting for partner to join…';
       this.setStatus('ready');
+      this.setConnectionDetail(null);
       this.hideRoomIndicator();
     },
 
     hideWaitingRoom() {
       elements.waitingRoom.classList.add('hidden');
       elements.lobby.classList.remove('hidden');
+      this.setConnectionDetail(null);
     },
 
     showRoomIndicator(roomName) {
@@ -970,6 +1002,7 @@
 
     hideRoomIndicator() {
       elements.roomIndicator.classList.add('hidden');
+      this.setConnectionDetail(null);
     },
 
     setCustomId() {
@@ -1021,6 +1054,7 @@
 
       this.showCallView();
       this.setStatus('connecting');
+      this.setConnectionDetail('Answering…');
       this.showCallStatus('Connecting…');
 
       RingtoneManager.stop();
@@ -1028,6 +1062,33 @@
 
       // Answer the call with local stream
       call.answer(state.localStream);
+
+      // Track ICE connection state
+      const pc = call.peerConnection;
+      if (pc) {
+        pc.oniceconnectionstatechange = () => {
+          const state = pc.iceConnectionState;
+          console.log('ICE connection state:', state);
+          switch (state) {
+            case 'checking':
+              UIController.setConnectionDetail('ICE: Checking…');
+              break;
+            case 'connected':
+            case 'completed':
+              UIController.setConnectionDetail('ICE: Connected ✓');
+              break;
+            case 'failed':
+              UIController.setConnectionDetail('ICE: Failed');
+              break;
+            case 'disconnected':
+              UIController.setConnectionDetail('ICE: Disconnected');
+              break;
+            case 'closed':
+              UIController.setConnectionDetail('ICE: Closed');
+              break;
+          }
+        };
+      }
 
       // Handle remote stream - check if already available (PeerJS provides it immediately)
       const handleRemoteStream = (remoteStream) => {
@@ -1206,6 +1267,15 @@
       elements.statusText.textContent = statusTexts[status] || status;
     },
 
+    setConnectionDetail(detail) {
+      if (detail) {
+        elements.statusDetail.textContent = detail;
+        elements.statusDetail.classList.add('visible');
+      } else {
+        elements.statusDetail.classList.remove('visible');
+      }
+    },
+
     startCallTimer() {
       state.callStartTime = Date.now();
       state.callTimer = setInterval(() => this.updateCallTimer(), 1000);
@@ -1319,14 +1389,17 @@
     console.log('Us Call - Ready');
   }
 
-  // Initialize PeerJS with host/guest pattern for rooms
+  // Initialize PeerJS with simple room logic
+  // ?room=X → try to use X as peer ID
+  // If X taken → generate random ID, pre-fill partner=X
   async function initializePeerWithRoom(urlRoom, savedPeerId) {
     console.log('initializePeerWithRoom called with urlRoom:', urlRoom);
+    
     if (urlRoom) {
-      // Try to register as host with room name
+      // Try to register with room name as peer ID
       try {
         await PeerManager.initWithRoom(urlRoom);
-        // Success - we're the host
+        // Success - we're the host (first in room)
         UIController.saveCustomId(urlRoom);
         elements.customIdInput.value = urlRoom;
         setRoomInUrl(urlRoom);
@@ -1335,18 +1408,18 @@
       } catch (error) {
         // ID taken - we're a guest
         console.log('Room host exists, joining as guest:', error.message);
-        const guestId = PeerManager.init(); // Random ID
+        PeerManager.init(); // Random ID
         // Pre-fill partner ID with room name so guest can call host
         elements.partnerIdInput.value = urlRoom;
         elements.callBtn.disabled = false;
         elements.callHint.textContent = `Call host: ${urlRoom}`;
         UIController.showToast(`Joining room: ${urlRoom} (host already there)`, 'info');
-        UIController.hideWaitingRoom(); // Show lobby with partner pre-filled
-        UIController.showRoomIndicator(urlRoom); // Show room badge in lobby
+        UIController.hideWaitingRoom();
+        UIController.showRoomIndicator(urlRoom);
       }
     } else {
       console.log('No room parameter in URL, showing lobby');
-      // No room parameter - normal lobby
+      // No room parameter - normal lobby with saved or random ID
       PeerManager.init(savedPeerId);
       UIController.hideWaitingRoom();
       UIController.hideRoomIndicator();

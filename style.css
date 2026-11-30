@@ -246,6 +246,19 @@ input:focus:not(:focus-visible) {
   transition: color var(--transition-fast);
 }
 
+.status-detail {
+  font-size: var(--text-xs);
+  font-weight: 400;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity var(--transition-fast);
+}
+
+.status-detail.visible {
+  opacity: 1;
+}
+
 /* Status States */
 .status-indicator[data-state="ready"] .status-dot { background: var(--color-text-muted); }
 .status-indicator[data-state="ready"] .status-text { color: var(--color-text-secondary); }
