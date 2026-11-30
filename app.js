@@ -23,10 +23,12 @@
         iceServers: [
           { urls: 'stun:stun.l.google.com:19302' },
           { urls: 'stun:stun1.l.google.com:19302' },
-          // Free TURN servers (OpenRelay - no auth required)
-          { urls: 'turn:openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject' },
-          { urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' },
-          { urls: 'turns:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' },
+          // Metered.ca TURN servers (global relay)
+          { urls: 'stun:stun.relay.metered.ca:80' },
+          { urls: 'turn:global.relay.metered.ca:80', username: 'e0c7ad7b44d33521f13a7d2c', credential: 'd8PhvWjjbw0kr9mh' },
+          { urls: 'turn:global.relay.metered.ca:80?transport=tcp', username: 'e0c7ad7b44d33521f13a7d2c', credential: 'd8PhvWjjbw0kr9mh' },
+          { urls: 'turn:global.relay.metered.ca:443', username: 'e0c7ad7b44d33521f13a7d2c', credential: 'd8PhvWjjbw0kr9mh' },
+          { urls: 'turns:global.relay.metered.ca:443?transport=tcp', username: 'e0c7ad7b44d33521f13a7d2c', credential: 'd8PhvWjjbw0kr9mh' },
         ],
         iceCandidatePoolSize: 10,
         bundlePolicy: 'max-bundle',
