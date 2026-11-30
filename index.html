@@ -69,6 +69,17 @@
     <!-- Lobby / Connection Panel -->
     <main id="lobby" class="lobby" role="main">
       <div class="lobby-content">
+        <!-- Room indicator (shows when joined via ?room=) -->
+        <div class="room-indicator hidden" id="room-indicator" role="status" aria-live="polite">
+          <div class="room-badge-small" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="16" height="16"><path d="M12 22c5.52 0 10-4.48 10-10S17.52 2 12 2 2 6.48 2 12s4.48 10 10 10zm0-2c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-1-13h2v6h-2zm0 8h2v2h-2z"/></svg>
+            <span>Room: <strong id="lobby-room-name">—</strong></span>
+            <button class="btn-leave-room" id="leave-room-lobby-btn" type="button" aria-label="Leave room">
+              <svg viewBox="0 0 24 24" width="16" height="16"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>
+        </div>
+
         <h1 class="app-title">Us Call</h1>
         <p class="app-tagline">Simple 1-on-1 video calls</p>
 

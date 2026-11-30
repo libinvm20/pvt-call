@@ -175,6 +175,11 @@
     copyLinkBtn: $('#copy-link-btn'),
     leaveRoomBtn: $('#leave-room-btn'),
 
+    // Lobby Room Indicator
+    roomIndicator: $('#room-indicator'),
+    lobbyRoomName: $('#lobby-room-name'),
+    leaveRoomLobbyBtn: $('#leave-room-lobby-btn'),
+
     // Call View
     callView: $('#call-view'),
     remoteVideo: $('#remote-video'),
@@ -824,6 +829,9 @@
       elements.copyLinkBtn.addEventListener('click', () => this.copyRoomLink());
       elements.leaveRoomBtn.addEventListener('click', () => this.leaveRoom());
 
+      // Lobby Room Indicator
+      elements.leaveRoomLobbyBtn.addEventListener('click', () => this.leaveRoomFromLobby());
+
       // Call controls
       elements.muteBtn.addEventListener('click', () => MediaManager.toggleAudio());
       elements.cameraBtn.addEventListener('click', () => MediaManager.toggleVideo());
@@ -929,6 +937,16 @@
       this.showToast('Left room', 'info');
     },
 
+    leaveRoomFromLobby() {
+      // Clear room from URL
+      setRoomInUrl(null);
+      // Re-initialize with auto-generated ID
+      PeerManager.init();
+      // Hide room indicator
+      this.hideRoomIndicator();
+      this.showToast('Left room', 'info');
+    },
+
     showWaitingRoom(roomName) {
       elements.lobby.classList.add('hidden');
       elements.callView.classList.add('hidden');
@@ -937,11 +955,21 @@
       elements.roomName.textContent = roomName;
       elements.waitingText.textContent = 'Waiting for partner to join…';
       this.setStatus('ready');
+      this.hideRoomIndicator();
     },
 
     hideWaitingRoom() {
       elements.waitingRoom.classList.add('hidden');
       elements.lobby.classList.remove('hidden');
+    },
+
+    showRoomIndicator(roomName) {
+      elements.lobbyRoomName.textContent = roomName;
+      elements.roomIndicator.classList.remove('hidden');
+    },
+
+    hideRoomIndicator() {
+      elements.roomIndicator.classList.add('hidden');
     },
 
     setCustomId() {
@@ -1314,12 +1342,14 @@
         elements.callHint.textContent = `Call host: ${urlRoom}`;
         UIController.showToast(`Joining room: ${urlRoom} (host already there)`, 'info');
         UIController.hideWaitingRoom(); // Show lobby with partner pre-filled
+        UIController.showRoomIndicator(urlRoom); // Show room badge in lobby
       }
     } else {
       console.log('No room parameter in URL, showing lobby');
       // No room parameter - normal lobby
       PeerManager.init(savedPeerId);
       UIController.hideWaitingRoom();
+      UIController.hideRoomIndicator();
     }
   }
 
