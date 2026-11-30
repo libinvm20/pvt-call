@@ -405,6 +405,62 @@
   // ==========================================================================
 
   const PeerManager = {
+    // Initialize with specific ID (for room host) - returns Promise
+    initWithRoom(roomId) {
+      return new Promise((resolve, reject) => {
+        // Destroy existing peer if any
+        if (state.peer) {
+          state.peer.destroy();
+        }
+
+        const options = {
+          ...CONFIG.peer,
+          config: CONFIG.peer.config,
+          debug: CONFIG.peer.debug,
+        };
+
+        state.peer = new Peer(roomId, options);
+
+        let resolved = false;
+
+        state.peer.on('open', (id) => {
+          if (resolved) return;
+          resolved = true;
+          state.peerId = id;
+          state.isPeerConnected = true;
+          elements.myId.textContent = id;
+          elements.partnerIdInput.disabled = false;
+          elements.callBtn.disabled = false;
+          elements.callHint.textContent = 'Enter a partner ID to enable calling';
+          UIController.setStatus('ready');
+          this.savePeerId(id);
+          this.setupPeerEvents();
+          resolve(id);
+        });
+
+        state.peer.on('error', (error) => {
+          if (resolved) return;
+          if (error.type === 'unavailable-id') {
+            resolved = true;
+            state.peer.destroy();
+            reject(new Error('Room host already exists'));
+          } else {
+            console.error('PeerJS error:', error);
+            UIController.setStatus('error');
+            UIController.showToast(`Connection error: ${error.message}`, 'error');
+          }
+        });
+
+        // Timeout fallback
+        setTimeout(() => {
+          if (!resolved) {
+            resolved = true;
+            reject(new Error('PeerJS connection timeout'));
+          }
+        }, 10000);
+      });
+    },
+
     init(peerId = null) {
       // Destroy existing peer if any
       if (state.peer) {
@@ -421,7 +477,12 @@
       }
 
       state.peer = new Peer(peerId, options);
+      this.setupPeerEvents();
 
+      return state.peer;
+    },
+
+    setupPeerEvents() {
       state.peer.on('open', (id) => {
         state.peerId = id;
         state.isPeerConnected = true;
@@ -464,8 +525,6 @@
           this.init();
         }
       });
-
-      return state.peer;
     },
 
     savePeerId(id) {
@@ -1164,32 +1223,16 @@
     const savedFacingMode = localStorage.getItem(CONFIG.storage.facingMode) || 'user';
     state.currentFacingMode = savedFacingMode;
 
-    // Initialize PeerJS with URL room ID if present, otherwise saved ID
-    const initialPeerId = urlRoom || savedPeerId;
-    PeerManager.init(initialPeerId);
-
-    // If URL has room parameter, show waiting room
-    if (urlRoom) {
-      UIController.saveCustomId(urlRoom);
-      elements.customIdInput.value = urlRoom;
-      // Update URL to clean format (in case it was ?r=)
-      setRoomInUrl(urlRoom);
-      // Show waiting room instead of lobby
-      UIController.showWaitingRoom(urlRoom);
-      UIController.showToast(`Joined room: ${urlRoom}`, 'success');
-    } else {
-      // No room parameter - show lobby (default)
-      UIController.hideWaitingRoom();
-    }
-
-    // Initialize Media
+    // Initialize Media first (needed for calls)
     try {
       await MediaManager.init(savedFacingMode);
     } catch (error) {
       UIController.setStatus('error');
       UIController.showToast(error.message || 'Failed to access camera/microphone', 'error');
-      // Don't throw - let user retry via UI
     }
+
+    // Initialize PeerJS with room handling
+    await initializePeerWithRoom(urlRoom, savedPeerId);
 
     // Register Service Worker
     await registerServiceWorker();
@@ -1199,10 +1242,39 @@
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       deferredPrompt = e;
-      // Could show custom install button here
     });
 
     console.log('Us Call - Ready');
+  }
+
+  // Initialize PeerJS with host/guest pattern for rooms
+  async function initializePeerWithRoom(urlRoom, savedPeerId) {
+    if (urlRoom) {
+      // Try to register as host with room name
+      try {
+        await PeerManager.initWithRoom(urlRoom);
+        // Success - we're the host
+        UIController.saveCustomId(urlRoom);
+        elements.customIdInput.value = urlRoom;
+        setRoomInUrl(urlRoom);
+        UIController.showWaitingRoom(urlRoom);
+        UIController.showToast(`Hosting room: ${urlRoom}`, 'success');
+      } catch (error) {
+        // ID taken - we're a guest
+        console.log('Room host exists, joining as guest');
+        const guestId = PeerManager.init(); // Random ID
+        // Pre-fill partner ID with room name so guest can call host
+        elements.partnerIdInput.value = urlRoom;
+        elements.callBtn.disabled = false;
+        elements.callHint.textContent = `Call host: ${urlRoom}`;
+        UIController.showToast(`Joining room: ${urlRoom} (host already there)`, 'info');
+        UIController.hideWaitingRoom(); // Show lobby with partner pre-filled
+      }
+    } else {
+      // No room parameter - normal lobby
+      PeerManager.init(savedPeerId);
+      UIController.hideWaitingRoom();
+    }
   }
 
   // Start the app when DOM is ready
