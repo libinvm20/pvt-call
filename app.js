@@ -600,7 +600,7 @@
         const call = state.peer.call(partnerId, state.localStream);
         state.currentCall = call;
 
-        call.on('stream', (remoteStream) => {
+        const handleRemoteStream = (remoteStream) => {
           console.log('Call connected, got remote stream');
           state.remoteStream = remoteStream;
           elements.remoteVideo.srcObject = remoteStream;
@@ -608,7 +608,14 @@
           state.callState = 'connected';
           UIController.setStatus('connected');
           UIController.startCallTimer();
-        });
+        };
+
+        // Check if stream is already available (rare for outgoing calls, but safe)
+        if (call.remoteStream) {
+          handleRemoteStream(call.remoteStream);
+        } else {
+          call.on('stream', handleRemoteStream);
+        }
 
         call.on('close', () => {
           console.log('Call closed');
@@ -636,21 +643,32 @@
       }
     },
 
+    // Legacy method - kept for compatibility
     async answerCall(call, remoteStream) {
+      console.warn('answerCall() is deprecated, using handleAcceptCall instead');
       try {
         console.log('Answering call from:', call.peer);
         state.currentCall = call;
-        state.remoteStream = remoteStream;
+        state.remoteStream = remoteStream || call.remoteStream;
 
         // Answer with local stream
         call.answer(state.localStream);
 
         // Set up remote video
-        elements.remoteVideo.srcObject = remoteStream;
+        if (state.remoteStream) {
+          elements.remoteVideo.srcObject = state.remoteStream;
+        }
+
+        // Handle incoming stream if not already present
+        if (!state.remoteStream) {
+          call.on('stream', (stream) => {
+            state.remoteStream = stream;
+            elements.remoteVideo.srcObject = stream;
+          });
+        }
 
         // Set up call event handlers
         call.on('close', () => {
-          console.log('Call closed (answered)');
           this.handleCallEnded();
         });
 
@@ -983,8 +1001,8 @@
       // Answer the call with local stream
       call.answer(state.localStream);
 
-      // Set up stream handler
-      call.on('stream', (remoteStream) => {
+      // Handle remote stream - check if already available (PeerJS provides it immediately)
+      const handleRemoteStream = (remoteStream) => {
         console.log('Call accepted, got remote stream');
         state.currentCall = call;
         state.remoteStream = remoteStream;
@@ -993,7 +1011,16 @@
         state.callState = 'connected';
         UIController.setStatus('connected');
         UIController.startCallTimer();
-      });
+      };
+
+      // Check if stream is already available on call object
+      if (call.remoteStream) {
+        console.log('Remote stream already available on call object');
+        handleRemoteStream(call.remoteStream);
+      } else {
+        // Otherwise wait for stream event
+        call.on('stream', handleRemoteStream);
+      }
 
       call.on('close', () => {
         console.log('Call closed after accept');
