@@ -186,6 +186,14 @@
     customIdInput: $('#custom-id'),
     setCustomIdBtn: $('#set-custom-id-btn'),
 
+    // Waiting Room
+    waitingRoom: $('#waiting-room'),
+    roomName: $('#room-name'),
+    waitingText: $('#waiting-text'),
+    waitingLocalVideo: $('#waiting-local-video'),
+    copyLinkBtn: $('#copy-link-btn'),
+    leaveRoomBtn: $('#leave-room-btn'),
+
     // Call View
     callView: $('#call-view'),
     remoteVideo: $('#remote-video'),
@@ -234,8 +242,11 @@
         state.audioEnabled = true;
         state.videoEnabled = true;
 
-        // Update local video preview
+        // Update local video previews (both call view and waiting room)
         elements.localVideo.srcObject = state.localStream;
+        if (elements.waitingLocalVideo) {
+          elements.waitingLocalVideo.srcObject = state.localStream;
+        }
 
         // Update button states
         this.updateButtonStates();
@@ -316,8 +327,11 @@
         state.localStream.addTrack(newVideoTrack);
         state.currentFacingMode = newFacingMode;
 
-        // Update local preview
+        // Update local previews (both call view and waiting room)
         elements.localVideo.srcObject = state.localStream;
+        if (elements.waitingLocalVideo) {
+          elements.waitingLocalVideo.srcObject = state.localStream;
+        }
 
         // Replace track in peer connection if in call
         if (state.currentCall && state.currentCall.peerConnection) {
@@ -736,6 +750,10 @@
         if (e.key === 'Enter') this.setCustomId();
       });
 
+      // Waiting Room
+      elements.copyLinkBtn.addEventListener('click', () => this.copyRoomLink());
+      elements.leaveRoomBtn.addEventListener('click', () => this.leaveRoom());
+
       // Call controls
       elements.muteBtn.addEventListener('click', () => MediaManager.toggleAudio());
       elements.cameraBtn.addEventListener('click', () => MediaManager.toggleVideo());
@@ -805,6 +823,55 @@
           this.showToast('ID copied to clipboard', 'success');
         });
       });
+    },
+
+    copyRoomLink() {
+      const room = state.peerId;
+      if (!room) return;
+
+      const shareUrl = `${window.location.origin}${window.location.pathname}?room=${room}`;
+
+      navigator.clipboard.writeText(shareUrl).then(() => {
+        elements.copyLinkBtn.classList.add('copied');
+        elements.copyLinkBtn.querySelector('.btn-text').textContent = 'Copied!';
+        this.showToast('Room link copied!', 'success');
+
+        setTimeout(() => {
+          elements.copyLinkBtn.classList.remove('copied');
+          elements.copyLinkBtn.querySelector('.btn-text').textContent = 'Copy Room Link';
+        }, 2000);
+      }).catch(() => {
+        navigator.clipboard.writeText(room).then(() => {
+          elements.copyLinkBtn.classList.add('copied');
+          elements.copyLinkBtn.querySelector('.btn-text').textContent = 'Copied!';
+          this.showToast('Room ID copied to clipboard', 'success');
+        });
+      });
+    },
+
+    leaveRoom() {
+      // Clear room from URL
+      setRoomInUrl(null);
+      // Re-initialize with auto-generated ID
+      PeerManager.init();
+      // Show lobby instead of waiting room
+      this.hideWaitingRoom();
+      this.showToast('Left room', 'info');
+    },
+
+    showWaitingRoom(roomName) {
+      elements.lobby.classList.add('hidden');
+      elements.callView.classList.add('hidden');
+      elements.controlBar.classList.add('hidden');
+      elements.waitingRoom.classList.remove('hidden');
+      elements.roomName.textContent = roomName;
+      elements.waitingText.textContent = 'Waiting for partner to join…';
+      this.setStatus('ready');
+    },
+
+    hideWaitingRoom() {
+      elements.waitingRoom.classList.add('hidden');
+      elements.lobby.classList.remove('hidden');
     },
 
     setCustomId() {
@@ -1101,13 +1168,18 @@
     const initialPeerId = urlRoom || savedPeerId;
     PeerManager.init(initialPeerId);
 
-    // If URL has room parameter, save it as custom ID and update URL
+    // If URL has room parameter, show waiting room
     if (urlRoom) {
       UIController.saveCustomId(urlRoom);
       elements.customIdInput.value = urlRoom;
       // Update URL to clean format (in case it was ?r=)
       setRoomInUrl(urlRoom);
+      // Show waiting room instead of lobby
+      UIController.showWaitingRoom(urlRoom);
       UIController.showToast(`Joined room: ${urlRoom}`, 'success');
+    } else {
+      // No room parameter - show lobby (default)
+      UIController.hideWaitingRoom();
     }
 
     // Initialize Media

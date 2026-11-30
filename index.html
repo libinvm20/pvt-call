@@ -24,6 +24,48 @@
       </div>
     </header>
 
+    <!-- Waiting Room (when joining via ?room=) -->
+    <section id="waiting-room" class="waiting-room hidden" role="region" aria-label="Waiting room">
+      <div class="waiting-content">
+        <div class="room-header">
+          <div class="room-badge" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="24" height="24"><path d="M12 22c5.52 0 10-4.48 10-10S17.52 2 12 2 2 6.48 2 12s4.48 10 10 10zm0-2c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-1-13h2v6h-2zm0 8h2v2h-2z"/></svg>
+            <span>Room</span>
+          </div>
+          <h1 class="room-name" id="room-name">—</h1>
+        </div>
+
+        <div class="waiting-status" id="waiting-status">
+          <div class="waiting-spinner" aria-hidden="true"></div>
+          <p class="waiting-text" id="waiting-text">Waiting for partner to join…</p>
+        </div>
+
+        <!-- Local Video Preview in Waiting Room -->
+        <div class="waiting-preview-wrapper" id="waiting-preview-wrapper" role="region" aria-label="Your video preview">
+          <video
+            id="waiting-local-video"
+            class="waiting-video-preview"
+            autoplay
+            playsinline
+            muted
+            aria-label="Your video preview (mirrored)"
+          ></video>
+        </div>
+
+        <div class="waiting-actions">
+          <button class="btn btn-primary btn-copy-link" id="copy-link-btn" type="button" aria-label="Copy room link">
+            <svg class="icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            <span class="btn-text">Copy Room Link</span>
+          </button>
+          <button class="btn btn-secondary" id="leave-room-btn" type="button" aria-label="Leave room">
+            <span class="btn-text">Leave Room</span>
+          </button>
+        </div>
+
+        <p class="waiting-hint">Share the link above to invite someone</p>
+      </div>
+    </section>
+
     <!-- Lobby / Connection Panel -->
     <main id="lobby" class="lobby" role="main">
       <div class="lobby-content">
