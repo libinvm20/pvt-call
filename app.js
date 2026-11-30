@@ -120,6 +120,22 @@
     };
   };
 
+  // Parse URL query parameters for room sharing
+  const getRoomFromUrl = () => {
+    const params = new URLSearchParams(window.location.search);
+    return params.get('room') || params.get('r');
+  };
+
+  const setRoomInUrl = (room) => {
+    const url = new URL(window.location.href);
+    if (room) {
+      url.searchParams.set('room', room);
+    } else {
+      url.searchParams.delete('room');
+    }
+    window.history.replaceState({}, '', url);
+  };
+
   // ==========================================================================
   // STATE MANAGEMENT
   // ==========================================================================
@@ -769,26 +785,25 @@
       const id = state.peerId;
       if (!id) return;
 
-      navigator.clipboard.writeText(id).then(() => {
+      // Create shareable URL with room parameter
+      const shareUrl = `${window.location.origin}${window.location.pathname}?room=${id}`;
+
+      navigator.clipboard.writeText(shareUrl).then(() => {
         elements.copyIdBtn.classList.add('copied');
         elements.copyIdBtn.querySelector('.btn-text').textContent = 'Copied!';
-        this.showToast('ID copied to clipboard', 'success');
+        this.showToast('Shareable link copied!', 'success');
 
         setTimeout(() => {
           elements.copyIdBtn.classList.remove('copied');
           elements.copyIdBtn.querySelector('.btn-text').textContent = 'Copy';
         }, 2000);
       }).catch(() => {
-        // Fallback for older browsers
-        const textarea = document.createElement('textarea');
-        textarea.value = id;
-        document.body.appendChild(textarea);
-        textarea.select();
-        document.execCommand('copy');
-        document.body.removeChild(textarea);
-
-        elements.copyIdBtn.classList.add('copied');
-        this.showToast('ID copied to clipboard', 'success');
+        // Fallback for older browsers - copy just the ID
+        navigator.clipboard.writeText(id).then(() => {
+          elements.copyIdBtn.classList.add('copied');
+          elements.copyIdBtn.querySelector('.btn-text').textContent = 'Copied!';
+          this.showToast('ID copied to clipboard', 'success');
+        });
       });
     },
 
@@ -807,7 +822,8 @@
       // Re-initialize peer with custom ID
       this.saveCustomId(customId);
       PeerManager.init(customId);
-      this.showToast(`Using custom ID: ${customId}`, 'success');
+      setRoomInUrl(customId);
+      this.showToast(`Using custom ID: ${customId} (shareable link updated)`, 'success');
     },
 
     handleCallClick() {
@@ -1073,13 +1089,26 @@
     // Initialize Ringtone
     RingtoneManager.init();
 
+    // Check for room parameter in URL (e.g., ?room=lover)
+    const urlRoom = getRoomFromUrl();
+
     // Load saved peer ID or generate new
     const savedPeerId = PeerManager.loadPeerId();
     const savedFacingMode = localStorage.getItem(CONFIG.storage.facingMode) || 'user';
     state.currentFacingMode = savedFacingMode;
 
-    // Initialize PeerJS
-    PeerManager.init(savedPeerId);
+    // Initialize PeerJS with URL room ID if present, otherwise saved ID
+    const initialPeerId = urlRoom || savedPeerId;
+    PeerManager.init(initialPeerId);
+
+    // If URL has room parameter, save it as custom ID and update URL
+    if (urlRoom) {
+      UIController.saveCustomId(urlRoom);
+      elements.customIdInput.value = urlRoom;
+      // Update URL to clean format (in case it was ?r=)
+      setRoomInUrl(urlRoom);
+      UIController.showToast(`Joined room: ${urlRoom}`, 'success');
+    }
 
     // Initialize Media
     try {
