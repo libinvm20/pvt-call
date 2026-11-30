@@ -18,36 +18,15 @@
       port: 443,
       path: '/',
       secure: true,
-      // STUN servers for NAT traversal
+      // STUN/TURN servers for NAT traversal
       config: {
         iceServers: [
           { urls: 'stun:stun.l.google.com:19302' },
           { urls: 'stun:stun1.l.google.com:19302' },
-          // ================================================================
-          // TURN SERVER CONFIGURATION (REQUIRED FOR MOBILE CARRIER NETWORKS)
-          // ================================================================
-          // Many mobile carriers (especially 4G/5G) block direct P2P connections.
-          // Add TURN server credentials here to relay traffic when direct connection fails.
-          //
-          // Free TURN providers:
-          // - Metered.ca: Sign up at https://www.metered.ca/turn/ for free TURN credentials
-          // - OpenRelay: https://openrelay.metered.ca/ (free, no auth)
-          // - Twilio Network Traversal Service (paid)
-          //
-          // Example format (replace with your credentials):
-          /*
-          {
-            urls: 'turn:your-turn-server.com:3478',
-            username: 'your-username',
-            credential: 'your-password'
-          },
-          {
-            urls: 'turns:your-turn-server.com:5349', // TLS
-            username: 'your-username',
-            credential: 'your-password'
-          }
-          */
-          // ================================================================
+          // Free TURN servers (OpenRelay - no auth required)
+          { urls: 'turn:openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject' },
+          { urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' },
+          { urls: 'turns:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' },
         ],
         iceCandidatePoolSize: 10,
         bundlePolicy: 'max-bundle',
@@ -476,6 +455,14 @@
         options.debug = CONFIG.peer.debug;
       }
 
+      console.log('Initializing PeerJS with options:', {
+        host: options.host,
+        port: options.port,
+        path: options.path,
+        secure: options.secure,
+        peerId: peerId || 'auto-generated',
+      });
+
       state.peer = new Peer(peerId, options);
       this.setupPeerEvents();
 
@@ -484,6 +471,7 @@
 
     setupPeerEvents() {
       state.peer.on('open', (id) => {
+        console.log('PeerJS connected, ID:', id);
         state.peerId = id;
         state.isPeerConnected = true;
         elements.myId.textContent = id;
@@ -495,20 +483,24 @@
       });
 
       state.peer.on('connection', (conn) => {
+        console.log('Data connection established:', conn.peer);
         this.setupConnection(conn);
       });
 
       state.peer.on('call', (call) => {
+        console.log('Incoming call from:', call.peer);
         this.handleIncomingCall(call);
       });
 
       state.peer.on('close', () => {
+        console.log('PeerJS connection closed');
         state.isPeerConnected = false;
         UIController.setStatus('ended');
         UIController.showToast('Connection closed', 'info');
       });
 
       state.peer.on('disconnected', () => {
+        console.log('PeerJS disconnected, reconnecting...');
         state.isPeerConnected = false;
         UIController.setStatus('error');
         UIController.showToast('Disconnected. Reconnecting...', 'warning');
@@ -602,6 +594,7 @@
         throw new Error('Not connected to signaling server');
       }
 
+      console.log('Making call to:', partnerId);
       state.callState = 'calling';
       UIController.setStatus('calling');
       UIController.showCallView();
@@ -612,6 +605,7 @@
         state.currentCall = call;
 
         call.on('stream', (remoteStream) => {
+          console.log('Call connected, got remote stream');
           state.remoteStream = remoteStream;
           elements.remoteVideo.srcObject = remoteStream;
           UIController.hideCallStatus();
@@ -621,6 +615,7 @@
         });
 
         call.on('close', () => {
+          console.log('Call closed');
           this.handleCallEnded();
         });
 
@@ -647,6 +642,7 @@
 
     async answerCall(call, remoteStream) {
       try {
+        console.log('Answering call from:', call.peer);
         state.currentCall = call;
         state.remoteStream = remoteStream;
 
@@ -658,6 +654,7 @@
 
         // Set up call event handlers
         call.on('close', () => {
+          console.log('Call closed (answered)');
           this.handleCallEnded();
         });
 
