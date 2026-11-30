@@ -1060,9 +1060,9 @@
       this.showCallStatus('Connecting…');
 
       RingtoneManager.stop();
-      UIController.hideIncomingModal();
 
-      // Answer the call with local stream
+      // Answer the call FIRST (before hiding modal)
+      console.log('Accepting call, calling call.answer()');
       call.answer(state.localStream);
 
       // Track ICE connection state
@@ -1112,6 +1112,9 @@
         // Otherwise wait for stream event
         call.on('stream', handleRemoteStream);
       }
+
+      // NOW hide modal (after answer)
+      UIController.hideIncomingModal();
 
       call.on('close', () => {
         console.log('Call closed after accept');
